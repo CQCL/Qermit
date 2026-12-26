@@ -14,7 +14,7 @@
 
 
 from collections import OrderedDict
-from copy import copy
+from copy import deepcopy
 from typing import Dict, Iterable, List, Optional, Tuple, Union
 
 from numpy import ndarray
@@ -243,21 +243,13 @@ class ObservableTracker:
 
     def from_ObservableTracker(to_copy: "ObservableTracker") -> "ObservableTracker":
         """
-        Copies each class attribute from to_copy to self. Returns self.
+        Return an independent copy, including cached measurements and coefficients.
 
         :param to_copy: An alternative ObservableTracker for making a copy of.
 
         :return: New ObservableTracker object
         """
-        # these variables could be mutated in the first ObservableTracker and effect
-        # this one
-        # To fix, copy everything
-        new_obj = ObservableTracker(copy(to_copy._qubit_pauli_operator))
-
-        new_obj._qps_to_indices = copy(to_copy._qps_to_indices)
-        new_obj._measurement_circuits = copy(to_copy._measurement_circuits)
-        new_obj._partitions = copy(to_copy._partitions)
-        return new_obj
+        return deepcopy(to_copy)
 
     def __str__(self):
         return (

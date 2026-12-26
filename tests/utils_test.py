@@ -248,7 +248,31 @@ def test_ObservableTracker_copy() -> None:
     assert base_ot._qubit_pauli_operator == copied_ot._qubit_pauli_operator
     assert base_ot._qps_to_indices == copied_ot._qps_to_indices
     assert base_ot._measurement_circuits == copied_ot._measurement_circuits
-    assert base_ot._partitions == base_ot._partitions
+    assert base_ot._partitions == copied_ot._partitions
+
+
+def test_observable_tracker_copy_keeps_measurements_independent() -> None:
+    z = QubitPauliString(Qubit(0), Pauli.Z)
+    original = ObservableTracker(QubitPauliOperator({z: 2.0}))
+    measurement = Circuit(1, 1).Measure(0, 0)
+    original.add_measurement_circuit(
+        MeasurementCircuit(measurement), [(z, [Bit(0)], False)]
+    )
+
+    copied = ObservableTracker.from_ObservableTracker(original)
+    copied.add_measurement_circuit(
+        MeasurementCircuit(Circuit(1, 1).X(0).Measure(0, 0)),
+        [(z, [Bit(0)], True)],
+    )
+    copied.modify_coefficients([(z, 3.0)])
+
+    assert len(copied.get_measurement_circuits(z)) == 2
+    assert len(original.get_measurement_circuits(z)) == 1
+    assert (
+        original.get_measurement_circuits(z)[0].get_parametric_circuit() == measurement
+    )
+    assert original.qubit_pauli_operator[z] == 2.0
+    assert copied.qubit_pauli_operator[z] == 3.0
 
 
 if __name__ == "__main__":
